@@ -68,3 +68,38 @@ class AttendanceService:
                 'students':[dict(person) for person in roster], 'token':token,
                 'qr_expires':expires/1_000_000 if expires else None,
                 'qr_data':self.tokens.image_data(token) if token else None}
+
+    def correct(self, actor, sid, student_id, new_status, reason):
+        if new_status not in ('present','absent') or not 3 <= len(reason.strip()) <= 500:
+            raise RuleError('Choose present or absent and provide a reason (3–500 characters).')
+        with transaction(self.db):
+            attendance = self.get_session(sid)
+            authorized_course(self.db,actor,attendance['course_id'],staff_only=True)
+            enrolled = self.db.execute('SELECT 1 FROM enrollments WHERE course_id=? AND student_id=? AND enrolled_at<=?',(attendance['course_id'],student_id,attendance['started_at'])).fetchone()
+            if not enrolled:
+                raise RuleError('Student was not enrolled when this session began.')
+            record = self.db.execute('SELECT * FROM attendance_records WHERE session_id=? AND student_id=?',(sid,student_id)).fetchone()
+            previous = record['status'] if record else 'absent'
+            if previous == new_status:
+                raise RuleError('Student already has this attendance status.')
+            now = timestamp(self.clock)
+            if record:
+                rid = record['id']
+                self.db.execute("UPDATE attendance_records SET status=?,marked_at=?,marking_method='manual' WHERE id=?",(new_status,now,rid))
+            else:
+                rid = self.db.execute("INSERT INTO attendance_records(session_id,student_id,status,marked_at,marking_method) VALUES(?,?,?,?,'manual')",(sid,student_id,new_status,now)).lastrowid
+            self.db.execute('INSERT INTO attendance_corrections(attendance_record_id,instructor_id,previous_status,new_status,reason,corrected_at) VALUES(?,?,?,?,?,?)', (rid,actor.id,previous,new_status,reason.strip(),now))
+
+    def correction_history(self, sid):
+        return self.db.execute('''SELECT a.*,r.student_id,r.session_id,u.full_name AS student_name,
+                 actor.full_name AS actor_name FROM attendance_corrections a
+                 JOIN attendance_records r ON r.id=a.attendance_record_id
+                 JOIN users u ON u.id=r.student_id JOIN users actor ON actor.id=a.instructor_id
+                 WHERE r.session_id=? ORDER BY a.corrected_at DESC,a.id DESC''',(sid,)).fetchall()
+
+    def eligible_roster(self, sid):
+        attendance = self.get_session(sid)
+        return self.db.execute("""SELECT u.id,u.full_name,u.student_number,COALESCE(r.status,'absent') AS attendance_status
+                 FROM enrollments e JOIN users u ON u.id=e.student_id
+                 LEFT JOIN attendance_records r ON r.student_id=u.id AND r.session_id=?
+                 WHERE e.course_id=? AND e.enrolled_at<=? ORDER BY u.full_name""",(sid,attendance['course_id'],attendance['started_at'])).fetchall()
