@@ -25,7 +25,7 @@ class AuthTests(AppTestCase):
         self.user(email='alice@uni.edu')
         self.assertEqual(self.post('/login', {'email': 'alice@uni.edu', 'password': 'wrong'}).status_code, 401)
         self.assertEqual(self.post('/login', {'email': 'alice@uni.edu', 'password': 'password123'}).status_code, 302)
-        self.assertEqual(self.client.get('/dashboard').status_code, 200)
+        self.assertEqual(self.client.get('/dashboard', follow_redirects=True).status_code, 200)
         self.assertEqual(self.post('/logout').status_code, 302)
         self.assertEqual(self.client.get('/dashboard').status_code, 302)
 

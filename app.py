@@ -27,6 +27,12 @@ def create_app(test_config=None):
     app.jinja_env.filters['utc'] = lambda value: datetime.fromtimestamp(value / 1_000_000, timezone.utc).strftime('%d %b %Y, %H:%M:%S UTC') if value is not None else '—'
     from routes.auth import bp as auth_bp
     app.register_blueprint(auth_bp)
+    from routes.admin import bp as admin_bp
+    from routes.courses import bp as courses_bp
+    from routes.instructor import bp as instructor_bp
+    from routes.student import bp as student_bp
+    for blueprint in (admin_bp, courses_bp, instructor_bp, student_bp):
+        app.register_blueprint(blueprint)
 
     @app.get('/')
     def index():
@@ -35,7 +41,7 @@ def create_app(test_config=None):
     @app.get('/dashboard')
     @roles_required()
     def dashboard():
-        return render_template('dashboard.html', courses=[])
+        return redirect(url_for(f'{g.user.role}.dashboard'))
 
     @app.after_request
     def response_headers(response):
