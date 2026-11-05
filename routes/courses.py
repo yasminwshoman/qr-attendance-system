@@ -36,3 +36,14 @@ def report(course_id):
     course = permitted_course(course_id,staff_only=True)
     reports = AttendanceReportService(get_db(),current_app.extensions['clock'])
     return render_template('attendance_report.html',course=course,report=reports.course_report(g.user,course_id))
+
+
+@bp.get('/<int:course_id>/students/<int:student_id>/history')
+@roles_required('instructor','admin')
+def student_report(course_id,student_id):
+    course = permitted_course(course_id,staff_only=True)
+    person = get_db().execute('SELECT u.id,u.full_name,u.student_number FROM enrollments e JOIN users u ON u.id=e.student_id WHERE e.course_id=? AND e.student_id=?',(course_id,student_id)).fetchone()
+    if person is None:
+        abort(404)
+    reports = AttendanceReportService(get_db(),current_app.extensions['clock'])
+    return render_template('student_report.html',course=course,person=person,summary=reports.student_summary(student_id,course_id),recent=reports.student_history(student_id,course_id))

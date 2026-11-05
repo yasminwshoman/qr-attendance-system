@@ -1,0 +1,13 @@
+# Sprint 5 — Frontend integration, verification and delivery
+
+US-12 and US-13 complete. Finalized responsive Bootstrap dashboards/forms/modals, local vendor distributions and licenses, camera control/error feedback, live polling and clock-derived countdowns, individual student staff reports, controlled demo seed, persistent ignored local development secret, Windows setup/start scripts, source ZIP tooling, README, all Agile artifacts and matching Mermaid ER/use-case/class diagrams. All mandatory backlog stories are completed; unapproved stretch items remain Not Started.
+
+Files: README.md, setup.ps1, start.ps1, .env.example, app.py, services/demo_service.py/clock.py, routes/courses.py, templates/attendance_report.html/student_report.html, static/favicon.svg, tools/browser_smoke.py/package_project.py/fetch_assets.py, tests/test_integration.py/test_setup.py, docs/testing.md/diagrams/* plus final backlog/report updates.
+
+Validation: **40 unittest tests passed**, including independent-connection concurrent check-in and a request that waits across the deadline. Complete headless Chrome workflow passed: Bootstrap course modal, instructor session, automatic QR rotation with FakeClock, actual QR-image decoding using bundled html5-qrcode, student AJAX success/duplicate, live counts, early close, correction audit, reports, mobile layout and console checks. A decoder Blob-image CSP restriction discovered during browser QA was fixed and the full browser run passed. Full evidence, commands and precise limits are in testing.md.
+
+Browser/demo steps: follow README Quickstart and sample accounts; instructor starts CS301 session, student in a separate profile scans or pastes token, instructor observes count and closes, staff corrects with reason, student reviews history and percentages. Setup uses sample data only on an explicitly requested empty DB. Local QR decoding and frontend runtime need no CDN.
+
+Known issues / limits: real physical camera permission/capture and phone HTTPS testing remain manual; no camera hardware was exercised. Currently valid QR tokens can be shared remotely. The launcher is a local development server. Production deployment, enrollment removal, email verification/recovery and optional stretch work are outside MVP scope. There are no known automated-test failures or missing mandatory application workflows.
+
+Git: planning plus five sprint commits are stored locally; no remote push. Source ZIP excludes local accounts/database, secret, virtual environment, caches and Git metadata; it can be recreated with tools/package_project.py. The delivered workspace also has installed dependencies and an initialized demo database. See README for startup and portable installation.

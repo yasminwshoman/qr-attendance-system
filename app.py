@@ -38,6 +38,10 @@ def create_app(test_config=None):
     def index():
         return render_template('index.html')
 
+    @app.get('/favicon.ico')
+    def favicon():
+        return app.send_static_file('favicon.svg')
+
     @app.get('/dashboard')
     @roles_required()
     def dashboard():
@@ -49,10 +53,10 @@ def create_app(test_config=None):
         response.headers['X-Frame-Options'] = 'DENY'
         response.headers['Referrer-Policy'] = 'same-origin'
         response.headers['Cache-Control'] = 'no-store'
-        response.headers['Content-Security-Policy'] = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
+        response.headers['Content-Security-Policy'] = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
         return response
 
-    for code in (400, 403, 404, 409, 413):
+    for code in (400, 403, 404, 409, 413, 500):
         app.register_error_handler(code, lambda error: (render_template('error.html', error=error), error.code))
 
     @app.cli.command('init-db')
@@ -76,5 +80,16 @@ def create_app(test_config=None):
         except sqlite3.IntegrityError:
             raise click.ClickException('Email is already registered.')
         click.echo(f'{role.title()} created.')
+
+    @app.cli.command('seed-demo')
+    @click.option('--password', default='CampusDemo123!', show_default=True, help='Shared password for local sample accounts only.')
+    def seed_demo_command(password):
+        from services.demo_service import seed_demo
+        from services.errors import RuleError
+        try:
+            count = seed_demo(get_db(),app.extensions['clock'],password)
+        except RuleError as error:
+            raise click.ClickException(str(error))
+        click.echo(f'Created {count} demo users and 2 courses. Emails: admin@university.edu, instructor@university.edu, student@university.edu. Use the supplied demo password.')
 
     return app
