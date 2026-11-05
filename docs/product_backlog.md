@@ -9,10 +9,10 @@ Phase 0 baseline. Status is updated as each increment completes. Acceptance crit
 | US-03 | Controlled user provisioning/management | Must Have | 3 | 1–2 | Completed |
 | US-04 | Courses and assignments | Must Have | 5 | 2 | Completed |
 | US-05 | Enrollment and rosters | Must Have | 3 | 2 | Completed |
-| US-06 | Ten-minute sessions | Must Have | 5 | 3 | Not Started |
-| US-07 | Signed rotating QR | Must Have | 8 | 3 | Not Started |
-| US-08 | Scan, validate, deduplicate | Must Have | 8 | 3 | Not Started |
-| US-09 | Live count and timers | Must Have | 3 | 3 | Not Started |
+| US-06 | Ten-minute sessions | Must Have | 5 | 3 | Completed |
+| US-07 | Signed rotating QR | Must Have | 8 | 3 | Completed |
+| US-08 | Scan, validate, deduplicate | Must Have | 8 | 3 | Completed |
+| US-09 | Live count and timers | Must Have | 3 | 3 | Completed |
 | US-10 | Eligible reports and history | Must Have | 5 | 4 | Not Started |
 | US-11 | Corrections and audit | Must Have | 5 | 4 | Not Started |
 | US-12 | Responsive UI integration | Must Have | 5 | 5 | Not Started |
