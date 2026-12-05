@@ -16,14 +16,18 @@ def csrf_token():
 def load_user_and_check_csrf():
     g.user = None
     if session.get('user_id'):
-        row = get_db().execute('SELECT * FROM users WHERE id=?', (session['user_id'],)).fetchone()
+        row = get_db().execute('SELECT * FROM users WHERE id=?',
+                               (session['user_id'],)).fetchone()
         if row:
             g.user = User.from_row(row)
     if request.method in ('POST', 'PUT', 'PATCH', 'DELETE'):
-        submitted = request.headers.get('X-CSRF-Token') or request.form.get('csrf_token', '')
+        submitted = request.headers.get(
+            'X-CSRF-Token') or request.form.get('csrf_token', '')
         expected = session.get('_csrf', '')
         if not expected or not hmac.compare_digest(expected, submitted):
-            abort(400, description='Invalid or missing CSRF token. Reload the page and try again.')
+            abort(
+                400,
+                description='Invalid or missing CSRF token. Reload the page and try again.')
 
 
 def roles_required(*roles):

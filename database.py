@@ -26,7 +26,8 @@ def close_db(_error=None):
 
 
 def init_db():
-    get_db().executescript(Path(__file__).with_name('schema.sql').read_text(encoding='utf-8'))
+    get_db().executescript(Path(__file__).with_name(
+        'schema.sql').read_text(encoding='utf-8'))
 
 
 @contextmanager

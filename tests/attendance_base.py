@@ -12,8 +12,18 @@ class AttendanceTestCase(AppTestCase):
         self.admin = self.actor(self.admin_id)
         self.teacher = self.actor(self.teacher_id)
         self.student = self.actor(self.student_id)
-        self.course = create_course(self.db,self.admin,self.clock,'CS101','Computer Science','','Fall 2026',self.teacher_id)
-        enroll(self.db,self.admin,self.clock,self.course,self.student_id)
+        self.course = create_course(
+            self.db,
+            self.admin,
+            self.clock,
+            'CS101',
+            'Computer Science',
+            '',
+            'Fall 2026',
+            self.teacher_id)
+        enroll(self.db, self.admin, self.clock, self.course, self.student_id)
 
     def actor(self, uid):
-        return User.from_row(self.db.execute('SELECT * FROM users WHERE id=?',(uid,)).fetchone())
+        return User.from_row(
+            self.db.execute(
+                'SELECT * FROM users WHERE id=?', (uid,)).fetchone())

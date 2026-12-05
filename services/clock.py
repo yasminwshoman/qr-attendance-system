@@ -23,5 +23,7 @@ def timestamp(clock):
     value = clock.now()
     if value.tzinfo is None:
         raise ValueError('Clock must be timezone-aware')
-    elapsed = value.astimezone(timezone.utc) - datetime(1970,1,1,tzinfo=timezone.utc)
-    return (elapsed.days * 86_400 + elapsed.seconds) * 1_000_000 + elapsed.microseconds
+    elapsed = value.astimezone(timezone.utc) - \
+        datetime(1970, 1, 1, tzinfo=timezone.utc)
+    return (elapsed.days * 86_400 + elapsed.seconds) * \
+        1_000_000 + elapsed.microseconds
