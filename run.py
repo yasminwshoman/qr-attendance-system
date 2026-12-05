@@ -16,7 +16,8 @@ def local_app():
                 handle.write(secrets.token_hex(32))
         except FileExistsError:
             pass
-        os.environ['SECRET_KEY'] = secret_file.read_text(encoding='utf-8').strip()
+        os.environ['SECRET_KEY'] = secret_file.read_text(
+            encoding='utf-8').strip()
     app = create_app()
     with app.app_context():
         init_db()

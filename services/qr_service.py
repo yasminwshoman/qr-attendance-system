@@ -1,6 +1,5 @@
 """Signed, session-relative 30-second QR tokens, without clock grace periods."""
 import base64
-import hashlib
 import hmac
 import json
 import re
@@ -19,7 +18,10 @@ def encode(raw):
 
 class QRTokenService:
     def __init__(self, secret, clock):
-        self.key = hmac.digest(str(secret).encode(), b'campus-attendance-qr-v1', 'sha256')
+        self.key = hmac.digest(
+            str(secret).encode(),
+            b'campus-attendance-qr-v1',
+            'sha256')
         self.clock = clock
 
     @staticmethod
@@ -34,48 +36,75 @@ class QRTokenService:
     def issue(self, attendance, now=None):
         now = timestamp(self.clock) if now is None else now
         self.require_open(attendance, now)
-        payload = {'v': 1, 's': attendance['id'], 'i': (now-attendance['started_at'])//SLOT, 'n': attendance['nonce']}
-        body = encode(json.dumps(payload, sort_keys=True, separators=(',',':')).encode())
-        return body + '.' + encode(hmac.digest(self.key, body.encode(), 'sha256'))
+        payload = {
+            'v': 1,
+            's': attendance['id'],
+            'i': (
+                now -
+                attendance['started_at']) //
+            SLOT,
+            'n': attendance['nonce']}
+        body = encode(
+            json.dumps(
+                payload,
+                sort_keys=True,
+                separators=(
+                    ',',
+                    ':')).encode())
+        return body + '.' + \
+            encode(hmac.digest(self.key, body.encode(), 'sha256'))
 
     def read(self, token):
-        if not isinstance(token,str) or len(token) > 2048:
+        if not isinstance(token, str) or len(token) > 2048:
             raise RuleError('Invalid QR code.')
         try:
             body, signature = token.split('.')
-            if not re.fullmatch(r'[A-Za-z0-9_-]+',body) or not re.fullmatch(r'[A-Za-z0-9_-]{43}',signature):
+            if not re.fullmatch(
+                    r'[A-Za-z0-9_-]+',
+                    body) or not re.fullmatch(
+                    r'[A-Za-z0-9_-]{43}',
+                    signature):
                 raise ValueError
             expected = encode(hmac.digest(self.key, body.encode(), 'sha256'))
-            if not hmac.compare_digest(expected,signature):
+            if not hmac.compare_digest(expected, signature):
                 raise ValueError
-            payload = json.loads(base64.urlsafe_b64decode(body + '='*(-len(body)%4)))
-            if not isinstance(payload,dict) or set(payload) != {'v','s','i','n'}:
+            payload = json.loads(base64.urlsafe_b64decode(
+                body + '=' * (-len(body) % 4)))
+            if not isinstance(payload, dict) or set(
+                    payload) != {'v', 's', 'i', 'n'}:
                 raise ValueError
-            if any(type(payload[key]) is not int for key in ('v','s','i')):
+            if any(type(payload[key]) is not int for key in ('v', 's', 'i')):
                 raise ValueError
-            if payload['v'] != 1 or payload['s'] < 1 or not 0 <= payload['i'] < 20 or not isinstance(payload['n'],str):
+            if payload['v'] != 1 or payload['s'] < 1 or not 0 <= payload['i'] < 20 or not isinstance(
+                    payload['n'], str):
                 raise ValueError
             return payload
-        except (ValueError,TypeError,UnicodeError):
+        except (ValueError, TypeError, UnicodeError):
             raise RuleError('Invalid QR code.') from None
 
     def validate(self, token, attendance, now=None):
         payload = self.read(token)
         now = timestamp(self.clock) if now is None else now
-        if payload['s'] != attendance['id'] or not hmac.compare_digest(payload['n'],attendance['nonce']):
+        if payload['s'] != attendance['id'] or not hmac.compare_digest(
+                payload['n'], attendance['nonce']):
             raise RuleError('Invalid QR code.')
-        self.require_open(attendance,now)
-        start = attendance['started_at'] + payload['i']*SLOT
+        self.require_open(attendance, now)
+        start = attendance['started_at'] + payload['i'] * SLOT
         if now < start:
             raise RuleError('Invalid QR code.')
-        if now >= start+SLOT:
+        if now >= start + SLOT:
             raise RuleError('QR code expired.')
         return payload
 
     @staticmethod
     def image_data(token):
         """SVG requires no Pillow dependency; qrcode draws trusted path data."""
-        image = qrcode.make(token, image_factory=SvgPathImage, box_size=8, border=4)
+        image = qrcode.make(
+            token,
+            image_factory=SvgPathImage,
+            box_size=8,
+            border=4)
         buffer = BytesIO()
         image.save(buffer)
-        return 'data:image/svg+xml;base64,' + base64.b64encode(buffer.getvalue()).decode('ascii')
+        return 'data:image/svg+xml;base64,' + \
+            base64.b64encode(buffer.getvalue()).decode('ascii')

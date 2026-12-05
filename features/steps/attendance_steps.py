@@ -66,9 +66,8 @@ def submit_unenrolled_token(context):
          'student',
          1),
     ).lastrowid
-    context.unenrolled = User.from_row(
-        context.db.execute('SELECT * FROM users WHERE id=?', (student_id,)).fetchone()
-    )
+    context.unenrolled = User.from_row(context.db.execute(
+        'SELECT * FROM users WHERE id=?', (student_id,)).fetchone())
     session = context.attendance.get_session(context.session_id)
     token = context.tokens.issue(session)
     try:
