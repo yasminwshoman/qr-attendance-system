@@ -82,6 +82,84 @@ Camera use needs **localhost or HTTPS**. A phone opening your laptop's plain HTT
 
 Rotating QR codes reduce simple reuse but **cannot prove physical classroom presence**. A currently valid token can be shared remotely. Location checks, absence-limit warnings and CSV export are unimplemented stretch features requiring separate approval.
 
+## Run, test, deploy
+
+### Local Flask run
+
+On Windows, create and install the environment, initialize SQLite, optionally seed the demo accounts, and start the app:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+$env:SECRET_KEY = "<generate-a-random-secret>"
+.\.venv\Scripts\python.exe -m flask --app run:local_app init-db
+.\.venv\Scripts\python.exe -m flask --app run:local_app seed-demo
+.\.venv\Scripts\python.exe run.py
+```
+
+Set `COOKIE_SECURE=1` only when the app is served through HTTPS.
+The development launcher uses `instance/attendance.db`; it does not replace an existing database.
+
+### Docker
+
+Build and run the Gunicorn production-style container:
+
+```powershell
+docker build -t qr-attendance .
+docker run --rm -p 5000:5000 `
+  -e SECRET_KEY="<generate-a-random-secret>" `
+  -e COOKIE_SECURE=0 `
+  qr-attendance
+```
+
+The container expects the `PORT` environment variable on hosted platforms.
+It defaults to port 5000 locally.
+
+Initialize or seed a persistent container database by mounting a volume:
+
+```powershell
+docker run --rm -v qr-attendance-instance:/app/instance `
+  -e SECRET_KEY="<generate-a-random-secret>" `
+  qr-attendance flask --app run:local_app init-db
+
+docker run --rm -v qr-attendance-instance:/app/instance `
+  -e SECRET_KEY="<generate-a-random-secret>" `
+  qr-attendance flask --app run:local_app seed-demo
+```
+
+Run the container later with `-v qr-attendance-instance:/app/instance`.
+Do not bake a secret or runtime database into the image.
+
+### Tests and lint
+
+Run the complete unittest suite and enforce the coverage threshold:
+
+```powershell
+python -m flake8 app.py config.py database.py models.py security.py run.py routes services tests features tools
+python -m coverage run -m unittest discover -v
+python -m coverage report --fail-under=80
+python -m behave
+```
+
+The unit suite uses temporary SQLite databases and `FakeClock`.
+The Behave suite also uses `FakeClock` to test exact QR and attendance deadlines.
+
+### Render deployment
+
+The repository includes [render.yaml](render.yaml), which uses the Dockerfile and mounts a persistent disk at `/app/instance`.
+Set `SECRET_KEY` to a generated secret, `COOKIE_SECURE=1`, and optionally `UNIVERSITY_EMAIL_DOMAIN` in the Render environment.
+Render supplies HTTPS, so session cookies can use `COOKIE_SECURE=1`.
+
+After deployment, initialize the database and create a real administrator with a strong password through the Render shell:
+
+```sh
+flask --app run:local_app init-db
+flask --app run:local_app create-user --role admin --name "Course Admin" --email admin@your-university.edu
+```
+
+Do not use the demo seed command or demo password in production.
+If demo accounts were used for initial testing, change or remove them and replace them with institution-owned accounts before public use.
+
 ## Tests
 
 ```powershell
